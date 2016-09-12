@@ -10,10 +10,10 @@ def __init__(fun, t0, y0, t_crit, store='none', **options):
     ----------
     fun : callable
         Right hand side of the ODE system.
-    y0 : array_like
-        Initial state.
     t0 : float
         Initial time.
+    y0 : array_like
+        Initial state.
     t_crit : float
         Boundary time --- the integration won't continue beyond it. It also
         determines the direction of the integration.
