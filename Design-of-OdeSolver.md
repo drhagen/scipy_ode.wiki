@@ -4,7 +4,7 @@ Constructor
 -----------
 
 ```Python
-def __init__(fun, y0, y0, t_crit, store='none', **options):
+def __init__(fun, t0, y0, t_crit, store='none', **options):
     """
     Parameters
     ----------
