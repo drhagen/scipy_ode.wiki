@@ -2,9 +2,12 @@ This design is broken into two interfaces. The first interface is the user-facin
 
 # Convenience functions
 
-```
-def solve_ivp_complete(fun, y0, t0, tF, method=RungaKutta45, events-None, **options):
-    """
+Here are three convenience functions that have been requested. Not all of these need to be built in, but they represent the kind of integration that users often do.
+
+```Python
+def solve_ivp_complete(fun, y0, t0, tF, method=RungaKutta45, events=None, **options):
+    """Solve an ODE system between two points returning the complete solution
+
     Parameters
     ----------
     fun : callable
@@ -18,10 +21,10 @@ def solve_ivp_complete(fun, y0, t0, tF, method=RungaKutta45, events-None, **opti
     tF : float
         The value of ``t`` at which to stop integration
     method : subclass of ``OdeSolver``, optional
-        The class of solver to use to integrate the system.
-    events : callable, list of callables or None, optional
-        Events to track.  If None (default), events won't be tracked. Additionally 
-        each event function might have attributes:
+        The solver to use to integrate the system.
+    events : callable, list of callables, or None, optional
+        Events to track.  If None (default), events won't be tracked. The signature
+        is ``event(t,y)``. Additionally each event function might have attributes:
             * terminal: bool
             * direction: float
     options
@@ -29,7 +32,7 @@ def solve_ivp_complete(fun, y0, t0, tF, method=RungaKutta45, events-None, **opti
 
     Returns
     -------
-    ``OdeSolution`` object with the following fields defined:
+    ``CompleteOdeSolution`` object with the following fields defined:
     __call__ : callable, (t) -> y
         Returns the values of the solution at the times given by ``t``. If ``t`` is a
         scalar, then ``y`` is a vector of shape (n,). If ``t`` is a vector of shape
@@ -49,4 +52,102 @@ def solve_ivp_complete(fun, y0, t0, tF, method=RungaKutta45, events-None, **opti
         was detected.
         If events was None, this is None.
     """
+```
+
+```Python
+def solve_ivp_discrete(fun, y0, t0, ts, method=RungaKutta45, **options):
+    """Solve an ODE system returning the solution at particular points
+
+    Parameters
+    ----------
+    fun : callable
+        Right-hand side of the system. The calling signature is ``fun(t, y)``.
+        Here ``t`` is a scalar, and ``y`` is ndarray with shape (n,). It
+        must return an array_like with shape (n,).
+    y0 : array_like, shape (n,)
+        Initial value of ``y``
+    t0 : float
+        The initial value of ``t``
+    ts : array_like, shape (nt,)
+        The values of ``t`` at which to obtain the solution
+    method : subclass of ``OdeSolver``, optional
+        The solver to use to integrate the system.
+    options
+        Additional keyword options passed to the solver. 
+
+    Returns
+    -------
+    An ndarray shape (nt,n) that is the value of the 
+    solution at each requested time point.
+    """
+```
+
+```Python
+def solve_ivp_lazy(fun, y0, t0, t_crit=float('inf'), method=RungaKutta45, **options):
+    """Create an object that can lazily compute the solution to an ODE
+    system at any point.
+
+    Parameters
+    ----------
+    fun : callable
+        Right-hand side of the system. The calling signature is ``fun(t, y)``.
+        Here ``t`` is a scalar, and ``y`` is ndarray with shape (n,). It
+        must return an array_like with shape (n,).
+    y0 : array_like, shape (n,)
+        Initial value of ``y``
+    t0 : float
+        The initial value of ``t``
+    t_crit : float, optional
+        The boundary value at which ``fun`` is no longer valid
+    method : subclass of ``OdeSolver``, optional
+        The solver to use to integrate the system.
+    options
+        Additional keyword options passed to the solver. 
+
+    Returns
+    -------
+    A callable with signature ``(t) -> y``. The return value is the solution
+    at the requested times. The object internally extends the solution to reach
+    any requested time.
+    
+    """
+```
+
+# Solver interface
+
+There are several competing designs for the underlying solver interface. I have only included one of the simpler ones.
+
+## Step returns spline
+```Python
+class OdeSolver:
+    """
+    Parameters
+    ----------
+    fun : callable
+        Right-hand side of the system. The calling signature is ``fun(t, y)``.
+        Here ``t`` is a scalar, and ``y`` is ndarray with shape (n,). It
+        must return an array_like with shape (n,).
+    y0 : array_like, shape (n,)
+        Initial value of ``y``
+    t0 : float
+        The initial value of ``t``
+    t_crit : float
+        The boundary value at which ``fun`` is no longer valid
+
+    Attributes
+    ----------
+    t : float
+        The current time of the solver
+    y : float
+        The current state of the solver
+    """
+
+    def step():
+        """Advance the solver by a single step
+
+        Returns
+        -------
+        A spline (or similar callable ``(t) -> y``) which provides the 
+        solution to the system between the last point and the current point.
+        """
 ```
