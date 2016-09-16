@@ -1,4 +1,4 @@
-This design is broken into two interfaces. The first interface is the user-facing integration functions. They take a function, an initial condition, and some desired times and return the solution at those times, like most ODE integration functions in other libraries. The second interface is developer-facing object-oriented interface. By following this interface, new integration functions can be written on top of the existing solvers. Also by following this interface, new solvers can be easily added and used by the integration functions.
+This design is broken into two interfaces. The first interface is the convenience functions. They take a function, an initial condition, and some desired times and return the solution at those times, like most ODE integration functions in other libraries. The second interface is a more flexible but more complicated object-oriented interface. This interface allows users with more complicated needs to control the ODE solving process in more detail. Also by following this interface, new solvers can be easily added and used by the integration functions.
 
 # Convenience functions
 
@@ -115,7 +115,7 @@ def solve_ivp_lazy(fun, y0, t0, t_crit=float('inf'), method=RungaKutta45, **opti
 
 # Solver interface
 
-There are several competing designs for the underlying solver interface. I have only included one of the simpler ones.
+There are several competing designs for the underlying solver interface. 
 
 ## Step returns spline
 ```Python
@@ -150,4 +150,52 @@ class OdeSolver:
         A spline (or similar callable ``(t) -> y``) which provides the 
         solution to the system between the last point and the current point.
         """
+```
+
+## Dense output upon request
+```Python
+class OdeSolver:
+    """
+    Parameters
+    ----------
+    fun : callable
+        Right-hand side of the system. The calling signature is ``fun(t, y)``.
+        Here ``t`` is a scalar, and ``y`` is ndarray with shape (n,). It
+        must return an array_like with shape (n,).
+    y0 : array_like, shape (n,)
+        Initial value of ``y``
+    t0 : float
+        The initial value of ``t``
+    direction : [1, -1]
+        The direction of integration, that is, whether ``t`` increases or decreases
+        from ``t0``.
+
+    Attributes
+    ----------
+    t : float
+        The current time of the solver
+    y : float
+        The current state of the solver
+    t_last : float
+        The beginning of the current step
+    y_last : float
+        The value at the beginning of the current step
+    """
+
+    def step(t_crit=None):
+        """Advance the solver by a single step
+
+        Parameters
+        ----------
+        t_crit : float, optional
+            If supplied, the solver should not advance past ``t_crit`` 
+            in this step. This can be used in case of a known singularity
+            or point at which parameters to the right-hand side function
+            need to be changed before continuing integration.
+
+        Raises an exception to indicate integration failure.
+        """
+
+    def solution():
+        """Return an object representing the solution for the current step"""
 ```
