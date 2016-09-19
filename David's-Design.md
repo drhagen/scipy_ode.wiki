@@ -117,7 +117,7 @@ def solve_ivp_lazy(fun, y0, t0, t_crit=float('inf'), method=RungaKutta45, **opti
 
 There are several competing designs for the underlying solver interface. 
 
-## Step returns spline
+## Step returns interpolator
 ```Python
 class OdeSolver:
     """
@@ -140,6 +140,10 @@ class OdeSolver:
         The current time of the solver
     y : float
         The current state of the solver
+    t_last : float
+        The beginning of the current step
+    y_last : float
+        The value at the beginning of the current step
     """
 
     def step():
@@ -149,10 +153,13 @@ class OdeSolver:
         -------
         A spline (or similar callable ``(t) -> y``) which provides the 
         solution to the system between the last point and the current point.
+
+
+        Raises an exception to indicate integration failure.
         """
 ```
 
-## Dense output upon request
+## Interpolator from last step upon request
 ```Python
 class OdeSolver:
     """
@@ -166,9 +173,8 @@ class OdeSolver:
         Initial value of ``y``
     t0 : float
         The initial value of ``t``
-    direction : [1, -1]
-        The direction of integration, that is, whether ``t`` increases or decreases
-        from ``t0``.
+    t_crit : float
+        The boundary value at which ``fun`` is no longer valid
 
     Attributes
     ----------
@@ -182,20 +188,72 @@ class OdeSolver:
         The value at the beginning of the current step
     """
 
-    def step(t_crit=None):
+    def step():
         """Advance the solver by a single step
-
-        Parameters
-        ----------
-        t_crit : float, optional
-            If supplied, the solver should not advance past ``t_crit`` 
-            in this step. This can be used in case of a known singularity
-            or point at which parameters to the right-hand side function
-            need to be changed before continuing integration.
 
         Raises an exception to indicate integration failure.
         """
 
-    def solution():
-        """Return an object representing the solution for the current step"""
+    def interpolator():
+        """Dense solution for last step
+
+        Returns
+        -------
+        A spline (or similar callable ``(t) -> y``) which provides the 
+        solution to the system between the last point and the current point.
+        """
+```
+
+## States record how much past state they need
+```Python
+class OdeSolver:
+    """
+    Parameters
+    ----------
+    fun : callable
+        Right-hand side of the system. The calling signature is ``fun(t, y)``.
+        Here ``t`` is a scalar, and ``y`` is ndarray with shape (n,). It
+        must return an array_like with shape (n,).
+    y0 : array_like, shape (n,)
+        Initial value of ``y``
+    t0 : float
+        The initial value of ``t``
+    t_crit : float
+        The boundary value at which ``fun`` is no longer valid
+
+    Attributes
+    ----------
+    t : float
+        The current time of the solver
+    y : float
+        The current state of the solver
+    state : OdeState
+        An object with at least the following attributes, plus whatever
+        other state is needed for interpolation for this solver:
+        t : float
+        y : float
+        n : integer
+            The number of past states required to interpolate between this
+            time and the previous time.
+    """
+
+    def step():
+        """Advance the solver by a single step
+
+        Raises an exception to indicate integration failure.
+        """
+
+    def interpolator(states):
+        """Dense solution within the supplied states
+
+        Parameters
+        ----------
+        states: a list of states obtained from contiguous steps
+
+        Returns
+        -------
+        A spline (or similar callable ``(t) -> y``) which provides the 
+        solution to the system between the last point and the earliest point
+        for which there are enough states to satisfy ``n`` of that state.
+        """
 ```
